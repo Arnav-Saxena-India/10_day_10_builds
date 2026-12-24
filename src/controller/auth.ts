@@ -8,6 +8,7 @@
 // 7. success → reply 201 with body {id,email}
 
 import type { Request, Response } from "express";
+import { SQL } from "bun";
 import { sql } from "../db/pool";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
@@ -36,8 +37,11 @@ export async function signup(req: Request, res: Response) {
       email: rows[0].email,
     });
   } catch (error) {
-    console.log(error);
-    throw error;
+    if (error instanceof SQL.PostgresError && error.errno === "23505") {
+    return res.status(409).json({ message: "email already registered" });
+  }
+  console.log(error);
+  throw error;
   }
 }
 
